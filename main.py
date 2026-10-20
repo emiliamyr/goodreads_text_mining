@@ -27,7 +27,7 @@ BASE_URL = 'https://www.goodreads.com'
 CSV_FILE = 'goodreads_test_results.csv'
 
 
-def fetch_book_urls(session, pages_to_scrape=1):
+def fetch_book_urls(session, pages_to_scrape=9):
   print('--- PHASE 1: Collecting book links ---')
   book_links = []
   list_url = 'https://www.goodreads.com/list/show/1.Best_Books_Ever'
@@ -68,9 +68,10 @@ def load_existing_urls(file_path):
   return set()
 
 
-def scrape_book_details(session, book_urls, limit=50):
+def scrape_book_details(session, book_urls, csv_file, limit=1000):
   print(f'--- PHASE 2: Fetching details for up to {limit} books ---')
-  books_data = []
+
+  saved_count = 0
 
   for idx, url in enumerate(book_urls[:limit], start=1):
     print(f'[{idx}/{limit}] Scraping: {url}')
@@ -118,25 +119,38 @@ def scrape_book_details(session, book_urls, limit=50):
         ):
           genres.append(genre_name)
 
-      books_data.append({
+      book_data = {
           'url': url,
           'title': title,
           'author': author,
           'description': description,
           'genres': ', '.join(genres) if genres else 'No genres',
-      })
+      }
+
+      df_single = pd.DataFrame([book_data])
+      file_exists = os.path.exists(csv_file)
+
+      df_single.to_csv(
+          csv_file,
+          mode='a',
+          header=not file_exists,
+          index=False,
+          encoding='utf-8',
+      )
+      saved_count += 1
+      print(f' Saved to CSV: {title}')
 
     except Exception as e:
       print(f'An error occurred while processing {url}: {e}')
 
     time.sleep(random.uniform(3.0, 5.0))
 
-  return books_data
+  return saved_count
 
 
 if __name__ == '__main__':
   session = requests.Session()
-  urls = fetch_book_urls(session, pages_to_scrape=1)
+  urls = fetch_book_urls(session, pages_to_scrape=9)
 
   if urls:
     existing_urls = load_existing_urls(CSV_FILE)
@@ -148,23 +162,12 @@ if __name__ == '__main__':
     )
 
     if new_urls:
-      scraped_data = scrape_book_details(session, new_urls, limit=15)
-
-      if scraped_data:
-        df_new = pd.DataFrame(scraped_data)
-        print('\n--- SCRAPED NEW DATA ---')
-        print(df_new[['title', 'author', 'genres']].to_string())
-
-        file_exists = os.path.exists(CSV_FILE)
-        df_new.to_csv(
-            CSV_FILE,
-            mode='a',
-            header=not file_exists,
-            index=False,
-            encoding='utf-8',
-        )
-        print(f"\nAdded new results to '{CSV_FILE}'.")
-      else:
-        print('\nFailed to retrieve details for any of the new books.')
+      saved_count = scrape_book_details(
+          session, new_urls, CSV_FILE, limit=1000
+      )
+      print(
+          f'\n--- FINISHED --- Successfully scraped and saved {saved_count} new'
+          ' books.'
+      )
     else:
       print('All collected books already exist in the CSV file.')
