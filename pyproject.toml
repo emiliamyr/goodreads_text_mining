@@ -6,4 +6,5 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "pandas>=3.0.6",
     "requests>=2.34.2",
+    "undetected-chromedriver>=3.5.5",
 ]

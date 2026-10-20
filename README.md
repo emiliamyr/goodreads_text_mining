@@ -15,11 +15,16 @@ A robust Python-based web scraper designed to collect book metadata from Goodrea
   - Author
   - Full Description
   - Genres / Categories
-- **Anti-Scraping Mitigation**:
+- **Request pacing and retry handling**:
   - Uses `requests.Session` to maintain cookies across requests.
-  - Custom browser header impersonation (User-Agent, Sec-Ch-Ua, Referer).
-  - Randomized request delays (`time.sleep`) to respect server limits.
-  - Built-in retry handling for HTTP `202` challenge responses.
+  - Sends browser-like request headers.
+  - Uses long randomized delays between requests.
+  - Retries temporary `202`, `429`, and `503` responses with exponential backoff.
+  - Applies a request timeout so an unavailable page cannot block the whole run.
+- **Resumable progress**:
+  - Saves successfully fetched list pages and discovered book URLs to `goodreads_progress.json`.
+  - Does not request list pages already stored in the progress file.
+  - Stops the detail phase after an unsuccessful fetch so the next run can resume later.
 - **Data Export**: Cleans and outputs scraped data directly to a `.csv` file using `pandas`.
 
 ---
@@ -66,9 +71,13 @@ python main.py
 ```
 
 ### Script Workflow:
-1. **Fetch Book Links**: Collects URLs from page 1 of the Goodreads list (~100 links).
-2. **Extract Book Details**: Scrapes details for a specified limit of books (default set to 15).
+1. **Fetch Book Links**: Collects URLs from the first 9 pages of the Goodreads list.
+2. **Extract Book Details**: Scrapes details for up to 20 books per run by default.
 3. **Save Output**: Generates `goodreads_test_results.csv` in the root folder containing the collected dataset.
+
+The script creates `goodreads_progress.json` next to the CSV. Keep this file
+between runs to resume without downloading the same list pages again. Delete it
+only if you intentionally want to rebuild the list-page cache.
 
 ---
 
@@ -94,7 +103,8 @@ You can adjust scraping limits directly in `main.py`:
   ```python
   scraped_data = scrape_book_details(session, urls, limit=50)  # Scrape first 50 books
   ```
-- **Change delay intervals**: Adjust `time.sleep(random.uniform(min, max))` in `fetch_book_urls` and `scrape_book_details` to change scraping speeds.
+- **Change request pacing**: Adjust `LIST_DELAY_RANGE` and `BOOK_DELAY_RANGE` in `main.py`. Slower pacing reduces the likelihood of temporary server challenges.
+- **Change retry behavior**: Adjust `MAX_RETRIES` and `REQUEST_TIMEOUT` in `main.py`.
 
 ---
 

@@ -1,6 +1,7 @@
 import os
 import random
 import time
+import json
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
@@ -25,21 +26,67 @@ HEADERS = {
 
 BASE_URL = 'https://www.goodreads.com'
 CSV_FILE = 'goodreads_test_results.csv'
+PROGRESS_FILE = 'goodreads_progress.json'
+REQUEST_TIMEOUT = 30
+MAX_RETRIES = 4
+LIST_DELAY_RANGE = (10.0, 20.0)
+BOOK_DELAY_RANGE = (15.0, 30.0)
+
+
+def load_progress(file_path):
+  if not os.path.exists(file_path):
+    return {'completed_list_pages': [], 'book_urls': []}
+
+  try:
+    with open(file_path, encoding='utf-8') as progress_file:
+      progress = json.load(progress_file)
+  except (OSError, json.JSONDecodeError) as e:
+    print(f'Failed to read progress file {file_path}: {e}')
+    return {'completed_list_pages': [], 'book_urls': []}
+
+  completed_pages = progress.get('completed_list_pages', [])
+  book_urls = progress.get('book_urls', [])
+  if not isinstance(completed_pages, list) or not isinstance(book_urls, list):
+    print(f'Invalid progress file {file_path}; starting with empty progress.')
+    return {'completed_list_pages': [], 'book_urls': []}
+
+  return {
+      'completed_list_pages': completed_pages,
+      'book_urls': book_urls,
+  }
+
+
+def save_progress(file_path, progress):
+  temporary_file = f'{file_path}.tmp'
+  try:
+    with open(temporary_file, 'w', encoding='utf-8') as progress_file:
+      json.dump(progress, progress_file, indent=2)
+    os.replace(temporary_file, file_path)
+  except OSError as e:
+    print(f'Failed to save progress file {file_path}: {e}')
 
 
 def fetch_book_urls(session, pages_to_scrape=9):
   print('--- PHASE 1: Collecting book links ---')
-  book_links = []
+  progress = load_progress(PROGRESS_FILE)
+  completed_pages = set(progress['completed_list_pages'])
+  book_links = list(progress['book_urls'])
   list_url = 'https://www.goodreads.com/list/show/1.Best_Books_Ever'
 
   for page in range(1, pages_to_scrape + 1):
+    if page in completed_pages:
+      print(f'Skipping cached list page {page}...')
+      continue
+
     url = f'{list_url}?page={page}'
     print(f'Fetching list - page {page}...')
 
-    response = session.get(url, headers=HEADERS)
-    if response.status_code != 200:
-      print(f'Error fetching page {page}: Status {response.status_code}')
-      continue
+    response = fetch_with_retry(session, url)
+    if response is None:
+      print(
+          f'Error fetching page {page}. Progress saved; stop and retry later.'
+      )
+      break
 
     soup = BeautifulSoup(response.content, 'html.parser')
     title_tags = soup.find_all('a', class_='bookTitle')
@@ -48,12 +95,63 @@ def fetch_book_urls(session, pages_to_scrape=9):
       href = tag.get('href')
       if href:
         full_url = BASE_URL + href
-        book_links.append(full_url)
+        if full_url not in book_links:
+          book_links.append(full_url)
 
-    time.sleep(random.uniform(2.0, 4.0))
+    completed_pages.add(page)
+    progress['completed_list_pages'] = sorted(completed_pages)
+    progress['book_urls'] = book_links
+    save_progress(PROGRESS_FILE, progress)
+    time.sleep(random.uniform(*LIST_DELAY_RANGE))
 
   print(f'Total links collected: {len(book_links)}\n')
   return book_links
+
+
+def fetch_with_retry(session, url, max_retries=MAX_RETRIES):
+  """Fetch a page while backing off for temporary or challenge responses."""
+  for attempt in range(max_retries):
+    try:
+      response = session.get(
+          url,
+          headers=HEADERS,
+          timeout=REQUEST_TIMEOUT,
+      )
+    except requests.RequestException as e:
+      if attempt == max_retries - 1:
+        print(f'Failed to fetch page after {max_retries} attempts: {e}')
+        return None
+
+      wait_time = min(60, 10 * (2 ** attempt))
+      print(
+          f'Request failed ({e}). Waiting {wait_time}s before retry...'
+      )
+      time.sleep(wait_time)
+      continue
+
+    if response.status_code == 200:
+      return response
+
+    if response.status_code in (202, 429, 503):
+      retry_after = response.headers.get('Retry-After')
+      if retry_after and retry_after.isdigit():
+        wait_time = min(60, int(retry_after))
+      else:
+        wait_time = min(60, 10 * (2 ** attempt))
+
+      if attempt < max_retries - 1:
+        print(
+            f'Received {response.status_code}. Waiting {wait_time}s before'
+            ' retry...'
+        )
+        time.sleep(wait_time)
+        continue
+
+    print(f'Failed to fetch page (Status: {response.status_code}).')
+    return None
+
+  print(f'Failed after {max_retries} attempts: {url}')
+  return None
 
 
 def load_existing_urls(file_path):
@@ -77,21 +175,14 @@ def scrape_book_details(session, book_urls, csv_file, limit=1000):
     print(f'[{idx}/{limit}] Scraping: {url}')
 
     try:
-      response = session.get(url, headers=HEADERS)
+      response = fetch_with_retry(session, url)
 
-      if response.status_code == 202:
+      if response is None:
         print(
-            'Received 202 status (rate-limited/challenged). Waiting 5s to'
-            ' retry...'
+            'Stopping after unsuccessful fetch. Already saved books remain in'
+            ' the CSV; run the script later to resume.'
         )
-        time.sleep(5)
-        response = session.get(url, headers=HEADERS)
-
-      if response.status_code != 200:
-        print(
-            f'Failed to fetch page (Status: {response.status_code}). Skipping.'
-        )
-        continue
+        break
 
       soup = BeautifulSoup(response.content, 'html.parser')
 
@@ -143,7 +234,7 @@ def scrape_book_details(session, book_urls, csv_file, limit=1000):
     except Exception as e:
       print(f'An error occurred while processing {url}: {e}')
 
-    time.sleep(random.uniform(3.0, 5.0))
+    time.sleep(random.uniform(*BOOK_DELAY_RANGE))
 
   return saved_count
 
