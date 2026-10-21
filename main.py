@@ -6,6 +6,7 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
+
 HEADERS = {
     'User-Agent': (
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,'
@@ -240,6 +241,7 @@ def scrape_book_details(session, book_urls, csv_file, limit=1000):
 
 
 if __name__ == '__main__':
+  
   session = requests.Session()
   urls = fetch_book_urls(session, pages_to_scrape=9)
 
