@@ -13,7 +13,7 @@ BASE_URL = 'https://www.goodreads.com'
 CSV_FILE = 'data/raw/goodreads_test_results.csv'
 PROGRESS_FILE = 'data/progress/goodreads_progress.json'
 MAX_RETRIES = 4
-LIST_DELAY_RANGE = (2.0, 5.0)
+LIST_DELAY_RANGE = (0.0, 3.0)
 BOOK_DELAY_RANGE = (2.0, 5.0)
 
 
@@ -135,7 +135,7 @@ def clean_soup(soup):
     return soup
 
 
-def scrape_book_details(driver, book_urls, csv_file, limit=1000):
+def scrape_book_details(driver, book_urls, csv_file, limit=100):
     print(f'--- PHASE 2: Fetching details for up to {limit} books ---')
     saved_count = 0
 
@@ -208,7 +208,7 @@ if __name__ == '__main__':
     driver = setup_driver()
 
     try:
-        urls = fetch_book_urls(driver, pages_to_scrape=20)
+        urls = fetch_book_urls(driver, pages_to_scrape=100)
 
         if urls:
             existing_urls = load_existing_urls(CSV_FILE)
@@ -221,7 +221,7 @@ if __name__ == '__main__':
 
             if new_urls:
                 saved_count = scrape_book_details(
-                    driver, new_urls, CSV_FILE, limit=1000
+                    driver, new_urls, CSV_FILE, limit=10000
                 )
                 print(f'\n--- FINISHED --- Successfully scraped {saved_count} new books.')
             else:

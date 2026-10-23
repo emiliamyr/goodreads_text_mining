@@ -7,4 +7,5 @@ dependencies = [
     "pandas>=3.0.6",
     "requests>=2.34.2",
     "undetected-chromedriver>=3.5.5",
+    "webdriver-manager>=4.1.2",
 ]
