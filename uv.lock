@@ -191,11 +191,12 @@ wheels = [
 [[package]]
 name = "goodreads-text-mining"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "pandas" },
     { name = "requests" },
+    { name = "selenium" },
     { name = "undetected-chromedriver" },
     { name = "webdriver-manager" },
 ]
@@ -205,6 +206,7 @@ requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "pandas", specifier = ">=3.0.6" },
     { name = "requests", specifier = ">=2.34.2" },
+    { name = "selenium", specifier = ">=4.0.0" },
     { name = "undetected-chromedriver", specifier = ">=3.5.5" },
     { name = "webdriver-manager", specifier = ">=4.1.2" },
 ]

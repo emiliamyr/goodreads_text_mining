@@ -4,7 +4,7 @@ from goodreads_text_mining.scraper.runner import fetch_book_urls, scrape_book_de
 from goodreads_text_mining.scraper.storage import load_existing_urls
 
 
-def main():
+def main() -> None:
     driver = setup_driver()
 
     try:
