@@ -1,0 +1,14 @@
+# Byte-compiled / Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# PyCharm / IntelliJ IDE configs
+.idea/
+
+# Environment files
+.venv/
+env/
+venv/
+*.env
