@@ -1,6 +1,6 @@
-# Goodreads Web Scraper
+# Goodreads Text Mining
 
-A robust Python-based web scraper designed to collect book metadata from Goodreads lists. The tool gathers detailed information about books, including titles, authors, full descriptions, and genre lists, exporting the collected data into a structured CSV file.
+A Python-based web scraper designed to collect book metadata from Goodreads lists. The scraper gathers titles, authors, descriptions, and genres, then appends the results to a structured CSV file.
 
 ---
 
@@ -16,11 +16,10 @@ A robust Python-based web scraper designed to collect book metadata from Goodrea
   - Full Description
   - Genres / Categories
 - **Request pacing and retry handling**:
-  - Uses `requests.Session` to maintain cookies across requests.
-  - Sends browser-like request headers.
+  - Uses a headless Chrome browser through Selenium.
+  - Sends a browser-like user agent.
   - Uses long randomized delays between requests.
-  - Retries temporary `202`, `429`, and `503` responses with exponential backoff.
-  - Applies a request timeout so an unavailable page cannot block the whole run.
+  - Retries failed browser requests with exponential backoff.
 - **Resumable progress**:
   - Saves successfully fetched list pages and discovered book URLs to `goodreads_progress.json`.
   - Does not request list pages already stored in the progress file.
@@ -31,10 +30,42 @@ A robust Python-based web scraper designed to collect book metadata from Goodrea
 
 ## Tech Stack
 
-- **Python 3.8+**
-- **[requests](https://requests.readthedocs.io/)** – HTTP request handling with session management.
+- **Python 3.13+**
+- **[Selenium](https://www.selenium.dev/)** – Headless browser automation.
+- **[undetected-chromedriver](https://github.com/ultrafunkamsterdam/undetected-chromedriver)** – Chrome driver support.
+- **[webdriver-manager](https://github.com/SergeyPirogov/webdriver_manager)** – ChromeDriver installation and management.
 - **[BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup/bs4/doc/)** – Parsing HTML DOM tree.
 - **[pandas](https://pandas.pydata.org/)** – Data manipulation and CSV export.
+
+---
+
+## Project Structure
+
+```text
+goodreads_text_mining/
+├── data/
+│   ├── progress/
+│   │   └── goodreads_progress.json       # Cached list pages and discovered book URLs
+│   └── raw/
+│       └── goodreads_books_raw.csv       # Scraped book data
+├── src/
+│   └── goodreads_text_mining/
+│       ├── __init__.py
+│       ├── config.py                     # Paths, URLs, delays, retries, and user agent
+│       └── scraper/
+│           ├── __init__.py
+│           ├── __main__.py               # Console entry point
+│           ├── driver.py                 # Headless Chrome setup and page fetching
+│           ├── parser.py                 # Goodreads HTML parsing and data extraction
+│           ├── runner.py                 # Two-phase scraping workflow
+│           └── storage.py                # Progress and CSV file persistence
+├── pyproject.toml                         # Project metadata and dependencies
+├── uv.lock                                # Locked dependency versions
+└── README.md
+```
+
+The `data/processed/` and `models/` directories are defined as future output
+locations in `config.py`, but are not created by the scraper yet.
 
 ---
 
@@ -42,8 +73,8 @@ A robust Python-based web scraper designed to collect book metadata from Goodrea
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/goodreads-scraper.git
-   cd goodreads-scraper
+   git clone https://github.com/emiliamyr/goodreads_text_mining.git
+   cd goodreads_text_mining
    ```
 
 2. **Create and activate a virtual environment** (optional but recommended):
@@ -55,35 +86,43 @@ A robust Python-based web scraper designed to collect book metadata from Goodrea
    source .venv/bin/activate
    ```
 
-3. **Install dependencies**:
+3. **Install the project and dependencies**:
    ```bash
-   pip install requests beautifulsoup4 pandas
+   pip install -e .
    ```
+
+   If you use `uv`, install the locked dependencies with:
+   ```bash
+   uv sync
+   ```
+
+   A local Chrome or Chromium installation is required. `webdriver-manager`
+   downloads a compatible ChromeDriver when the scraper starts.
 
 ---
 
 ## Usage
 
-Run the scraper script directly:
+Run the installed console command:
 
 ```bash
-python main.py
+scrape-books
 ```
 
 ### Script Workflow:
-1. **Fetch Book Links**: Collects URLs from the first 9 pages of the Goodreads list.
-2. **Extract Book Details**: Scrapes details for up to 20 books per run by default.
-3. **Save Output**: Generates `goodreads_test_results.csv` in the root folder containing the collected dataset.
+1. **Fetch Book Links**: Collects URLs from the first 20 pages of the Goodreads list.
+2. **Extract Book Details**: Scrapes up to 10,000 newly discovered books per run.
+3. **Save Output**: Appends the collected dataset to `data/raw/goodreads_books_raw.csv`.
 
-The script creates `goodreads_progress.json` next to the CSV. Keep this file
-between runs to resume without downloading the same list pages again. Delete it
-only if you intentionally want to rebuild the list-page cache.
+The scraper stores progress in `data/progress/goodreads_progress.json`. Keep
+this file between runs to resume without downloading the same list pages again.
+Delete it only if you intentionally want to rebuild the list-page cache.
 
 ---
 
 ## Output Example
 
-The resulting CSV file (`goodreads_test_results.csv`) includes the following columns:
+The resulting CSV file (`data/raw/goodreads_books_raw.csv`) includes the following columns:
 
 | url | title | author | description | genres |
 | :--- | :--- | :--- | :--- | :--- |
@@ -93,18 +132,21 @@ The resulting CSV file (`goodreads_test_results.csv`) includes the following col
 
 ## Configuration & Customization
 
-You can adjust scraping limits directly in `main.py`:
+You can adjust scraping settings in `src/goodreads_text_mining/config.py` and
+the arguments passed from `src/goodreads_text_mining/scraper/__main__.py`:
 
 - **Change list page count**:
   ```python
-  urls = fetch_book_urls(session, pages_to_scrape=3)  # Scrape 3 list pages (~300 links)
+  urls = fetch_book_urls(driver, pages_to_scrape=3)  # Scrape 3 list pages
   ```
 - **Change number of detailed book pages to scrape**:
   ```python
-  scraped_data = scrape_book_details(session, urls, limit=50)  # Scrape first 50 books
+  saved_count = scrape_book_details(driver, new_urls, limit=50)
   ```
-- **Change request pacing**: Adjust `LIST_DELAY_RANGE` and `BOOK_DELAY_RANGE` in `main.py`. Slower pacing reduces the likelihood of temporary server challenges.
-- **Change retry behavior**: Adjust `MAX_RETRIES` and `REQUEST_TIMEOUT` in `main.py`.
+- **Change request pacing**: Adjust `LIST_DELAY_RANGE` and `BOOK_DELAY_RANGE`
+  in `config.py`. Slower pacing reduces the likelihood of temporary server
+  challenges.
+- **Change retry behavior**: Adjust `MAX_RETRIES` in `config.py`.
 
 ---
 
