@@ -1,0 +1,692 @@
+genre,count
+fiction,8162
+fantasy,4021
+young adult,3793
+romance,3761
+audiobook,3085
+contemporary,2541
+classics,2066
+mystery,2015
+historical fiction,1795
+lgbt,1506
+book club,1443
+thriller,1436
+nonfiction,1399
+science fiction,1225
+novels,1160
+paranormal,1136
+historical,1109
+literature,1011
+queer,994
+adventure,968
+crime,935
+mystery thriller,926
+horror,734
+childrens,696
+magic,655
+middle grade,650
+adult,633
+suspense,627
+humor,581
+urban fantasy,556
+history,536
+biography,535
+literary fiction,530
+memoir,491
+dystopia,479
+realistic fiction,479
+science fiction fantasy,473
+philosophy,459
+contemporary romance,456
+drama,455
+vampires,450
+paranormal romance,425
+m m romance,392
+short stories,388
+high fantasy,353
+psychology,340
+chick lit,335
+new adult,304
+war,293
+self help,283
+politics,279
+lesbian,275
+poetry,257
+mythology,248
+supernatural,240
+epic fantasy,239
+religion,237
+gay,229
+american,228
+graphic novels,226
+science,223
+no genres,223
+magical realism,216
+coming of age,204
+young adult fantasy,204
+school,203
+ebooks,203
+enemies to lovers,202
+romantasy,198
+mental health,191
+teen,191
+comics,190
+british literature,187
+sports,174
+christian,168
+animals,164
+biography memoir,163
+dark,154
+comedy,152
+personal development,152
+business,151
+feminism,149
+spirituality,148
+plays,144
+detective,144
+time travel,143
+france,140
+action,140
+world war ii,136
+space opera,133
+erotica,128
+20th century,126
+post apocalyptic,125
+autobiography,124
+gothic,123
+adult fiction,123
+fae,123
+dragons,113
+space,113
+dark romance,113
+retellings,111
+essays,108
+military fiction,108
+theatre,105
+picture books,101
+espionage,100
+friends to lovers,99
+witches,98
+canada,97
+historical romance,94
+japan,93
+fairy tales,92
+travel,90
+inspirational,89
+high school,89
+abuse,88
+novella,88
+music,87
+asia,87
+russia,86
+true crime,86
+19th century,86
+fantasy romance,84
+africa,82
+sports romance,80
+german literature,78
+family,78
+economics,73
+italy,72
+angels,70
+art,70
+werewolves,70
+speculative fiction,70
+american history,70
+christianity,69
+india,69
+faith,69
+sociology,68
+aliens,67
+french literature,66
+graphic novels comics,66
+japanese literature,65
+ireland,64
+christian fiction,63
+young adult contemporary,63
+epic,62
+china,61
+college,60
+manga,60
+medieval,58
+demons,58
+agatha christie,57
+bdsm,57
+nature,57
+shapeshifters,57
+race,56
+romantic suspense,55
+leadership,55
+holocaust,54
+spicy,54
+russian literature,53
+dark academia,52
+ghosts,52
+transgender,52
+westerns,51
+education,51
+steampunk,49
+books about books,48
+nobel prize,48
+spanish literature,45
+theology,45
+satire,45
+dark fantasy,45
+irish literature,42
+greek mythology,41
+zombies,41
+friendship,40
+shakespeare,39
+african american,39
+mental illness,38
+banned books,38
+southern,38
+love,38
+germany,38
+christmas,36
+scotland,36
+italian literature,36
+disability,36
+noir,35
+reference,35
+summer,35
+australia,34
+victorian,34
+technology,34
+middle east,33
+theory,33
+comic book,33
+military history,33
+anthologies,33
+cyberpunk,32
+fake dating,32
+womens,32
+harry potter,31
+environment,31
+legal thriller,31
+medicine,31
+social justice,31
+percy jackson,30
+finance,30
+food,29
+health,29
+indian literature,28
+christian living,28
+the united states of america,28
+colleen hoover,27
+young adult romance,27
+regency,27
+cats,26
+productivity,26
+latin american,26
+read for school,25
+survival,25
+fairies,24
+personal growth,24
+erotic romance,24
+scandinavian literature,24
+legal,24
+second chance,24
+physics,23
+jewish,23
+new york,23
+relationships,22
+medical,22
+historical mystery,22
+hockey,22
+pirates,21
+indigenous,21
+writing,21
+love story,21
+asian literature,21
+cultural,21
+superheroes,21
+southern gothic,20
+civil war,20
+smut,20
+management,20
+how to,20
+drugs,19
+egypt,19
+psychological thriller,19
+native american,19
+apocalyptic,19
+futuristic,19
+addiction,18
+journalism,18
+summer reads,18
+polish literature,18
+marriage of convenience,18
+amazon,18
+kids,17
+arthurian,17
+anthropology,17
+holiday,17
+murder mystery,17
+cozy mystery,17
+why choose,17
+death,17
+artificial intelligence,17
+slow burn,17
+dogs,16
+biology,16
+royalty,16
+romantic,16
+grumpy sunshine,16
+grief,15
+communication,15
+hugo awards,15
+alternate history,15
+czech literature,14
+lds,14
+presidents,14
+world war i,14
+popular science,14
+strong female,14
+strong female lead,14
+mafia romance,14
+gender,14
+autistic spectrum disorder,13
+portugal,13
+18th century,13
+political science,13
+cozy,13
+true story,13
+mathematics,13
+world history,13
+roman,13
+mermaids,13
+money,13
+forced proximity,13
+historical fantasy,13
+buddhism,12
+storytime,12
+found family,12
+astronomy,12
+church,12
+greece,12
+litrpg,12
+professional development,12
+law,12
+football,12
+portuguese literature,12
+iran,12
+spy thriller,12
+entrepreneurship,12
+parenting,11
+ancient,11
+gay fiction,11
+spain,10
+juvenile,10
+thriller suspense,10
+college romance,10
+lifestyle,10
+baseball,10
+neuroscience,10
+amish,10
+canadian literature,10
+jane austen,9
+meditation,9
+oprah book club,9
+motivational,9
+small town romance,9
+science fiction romance,9
+language,9
+swedish literature,9
+fan fiction,9
+star wars,9
+sweden,9
+m m young adult,9
+horses,8
+south africa,8
+islam,8
+horror thriller,8
+outlander,8
+atheism,8
+halloween,8
+stalker,8
+emotional,8
+computer science,8
+personal finance,8
+hockey romance,8
+climate change,8
+finnish literature,8
+cooking,8
+poland,8
+design,8
+boarding school,8
+nordic noir,8
+media tie in,7
+marriage,7
+robots,7
+chapter books,7
+dc comics,7
+turkish,7
+lovecraftian,7
+tudor period,7
+ancient history,7
+cults,7
+pakistan,7
+celebrity,7
+sustainability,7
+classic literature,6
+evolution,6
+metaphysics,6
+forbidden love,6
+prehistoric,6
+aviation,6
+devotional,6
+new age,6
+16th century,6
+21st century,6
+turkish literature,6
+beach reads,6
+anti racist,6
+m m fantasy,6
+light novel,6
+hungarian literature,6
+hungary,6
+bande dessinée,6
+yuri,6
+nigeria,5
+monsters,5
+architecture,5
+christian fantasy,5
+romanticism,5
+batman,5
+prayer,5
+ecology,5
+second chance romance,5
+linguistics,5
+buisness,5
+family saga,5
+dragonlance,5
+american civil war,5
+pop culture,5
+forgotten realms,5
+teaching,5
+pulp,5
+occult,5
+billionaire romance,5
+photography,5
+webcomic,5
+folklore,4
+art history,4
+israel,4
+bret easton ellis,4
+gardening,4
+weird fiction,4
+menage,4
+police,4
+rom com,4
+wolves,4
+road trip,4
+heroic fantasy,4
+nautical,4
+sexuality,4
+brazil,4
+asexual,4
+judaism,4
+comics manga,4
+chinese literature,4
+film,4
+marvel,4
+latinx,4
+criticism,4
+yaoi,4
+m m contemporary,4
+animal fiction,3
+nutrition,3
+procedural,3
+paris,3
+hinduism,3
+renaissance,3
+fighters,3
+russian history,3
+european history,3
+forbidden romance,3
+stem,3
+ukraine,3
+startup,3
+dinosaurs,3
+medieval romance,3
+cozy fantasy,3
+dutch literature,3
+london,3
+comic strips,3
+novel in verse,3
+business strategy,3
+vacation reads,3
+workplace romance,3
+modern,3
+roman history,3
+musicians,3
+rock n roll,3
+secret society,3
+gender studies,3
+lds fiction,3
+psychoanalysis,3
+tragedy,3
+sword and sorcery,3
+cross dressing,3
+lesbian romance,3
+literary criticism,3
+goth,3
+european literature,2
+metafiction,2
+beauty and the beast,2
+transport,2
+christian non fiction,2
+new weird,2
+autumn,2
+sudan,2
+erotica genre definition according to goodreads,2
+military science fiction,2
+current affairs,2
+17th century,2
+15th century,2
+medical thriller,2
+conspiracy theories,2
+american revolution,2
+monster romance,2
+political thriller,2
+erotic thriller,2
+anglo saxon,2
+gaming,2
+taoism,2
+adhd,2
+adoption,2
+military thriller,2
+international relations,2
+psychological,2
+geography,2
+self esteem,2
+poverty,2
+rwanda,2
+natural history,2
+counselling,2
+romania,2
+brain,2
+romantic comedy,2
+clean romance,2
+secrets,2
+vegan,2
+society,2
+martial arts,2
+americana,2
+terrorism,2
+history of science,2
+fairy tale retellings,2
+western romance,2
+travelogue,2
+asian american,2
+catholic,2
+muslims,2
+13th century,2
+textbooks,2
+dungeons and dragons,2
+genetics,2
+indonesian literature,2
+diary,2
+basketball,2
+danish,2
+hard science fiction,2
+african literature,2
+bisexual,2
+queer lit,2
+intersex,2
+polyamory,2
+m m m,2
+m m science fiction,2
+lesbian fiction,2
+tv,2
+cookbooks,2
+culinary,2
+mysticism,2
+utopia,2
+latin american literature,2
+dying earth,2
+counting,1
+narnia,1
+ethiopia,1
+family drama,1
+mortality,1
+academic,1
+liberia,1
+sierra leone,1
+serial killer,1
+courtroom drama,1
+justice,1
+denmark,1
+fashion,1
+skepticism,1
+historical thriller,1
+medieval history,1
+polygamy,1
+m m f,1
+birds,1
+omegaverse,1
+bigfoot,1
+growth mindset,1
+social science,1
+environmental science,1
+fitness,1
+game design,1
+creature,1
+christian romance,1
+role playing games,1
+chess,1
+mystery romance,1
+romantic mystery,1
+childrens fantasy,1
+https://www.goodreads.com/genres/star...,1
+cowboy romance,1
+engineering,1
+world literature,1
+international,1
+the world,1
+splatterpunk,1
+social work,1
+mormonism,1
+anime,1
+booktok,1
+bodyguard romance,1
+wildlife,1
+fostering,1
+coffee table books,1
+12th century,1
+plantagenet,1
+seinen,1
+steamy,1
+womens fiction,1
+middle grade fantasy,1
+gods,1
+counter culture,1
+guidebook,1
+gothic romance,1
+romanian literature,1
+palaeontology,1
+urban,1
+manhwa,1
+belgium,1
+drawing,1
+conspiracy thriller,1
+sisters,1
+bulgaria,1
+research,1
+video games,1
+logic,1
+chemistry,1
+biblical fiction,1
+mountaineering,1
+young adult paranormal,1
+ghost stories,1
+morocco,1
+cycling,1
+haunted house,1
+billionaires,1
+collections,1
+soccer,1
+algeria,1
+bangladesh,1
+adult romance,1
+outdoors,1
+games,1
+angels and demons,1
+journal,1
+journaling,1
+botswana,1
+knitting,1
+cinderella,1
+malawi,1
+spanish civil war,1
+modern classics,1
+marathi,1
+serbian literature,1
+contemporary fantasy,1
+government,1
+thelema,1
+love inspired,1
+comix,1
+french revolution,1
+slice of life,1
+drag,1
+ya horror,1
+witchcraft,1
+fandom,1
+lesbian fantasy,1
+m m aliens,1
+paganism,1
+m f romance,1
+femslash,1
+tear jerker,1
+psychological suspense,1
+egyptian literature,1
+buffy the vampire slayer,1
+komik,1
+shojo,1
+futuristic romance,1
+gay for you,1
+figure skating,1
+cult classics,1
+academia,1
+mira,1
+english literature,1
+punk,1
+oral history,1
+russian revolution,1
+zen,1
+microhistory,1
+go,1
+crafts,1
+senegal,1
+food and drink,1
+united states,1
+programming,1
+technical,1
+computers,1
+albanian literature,1
+lebanon,1
+post colonial,1
+african american literature,1
+surreal,1
