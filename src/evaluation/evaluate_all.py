@@ -14,7 +14,6 @@ sns.set_theme(style="whitegrid")
 plt.rcParams.update({'figure.autolayout': True})
 
 def find_best_threshold(y_true, y_probs):
-    """Searches for the optimal decision threshold maximizing Micro F1-score."""
     best_threshold = 0.5
     best_f1 = 0.0
     
@@ -29,12 +28,30 @@ def find_best_threshold(y_true, y_probs):
             
     return best_threshold, best_f1
 
+def get_probabilities(model, X):
+    if hasattr(model, "predict_proba"):
+        proba_list = model.predict_proba(X)
+        return np.column_stack([p[:, 1] for p in proba_list])
+    elif hasattr(model, "decision_function"):
+        decision_list = model.decision_function(X)
+        if isinstance(decision_list, list):
+            y_probs = np.column_stack(decision_list)
+        else:
+            y_probs = decision_list
+        return 1 / (1 + np.exp(-y_probs)) # Sigmoid mapping
+    else:
+        return model.predict(X)
+
 def evaluate_and_tune_all():
-    print("Loading test data...")
+    print("Loading validation and test data...")
+
+    X_val = joblib.load(SPLITS_DIR / "X_val_tfidf.pkl")
+    y_val = pd.read_csv(SPLITS_DIR / "y_val.csv").values
+
+
     X_test = joblib.load(SPLITS_DIR / "X_test_tfidf.pkl")
     y_test = pd.read_csv(SPLITS_DIR / "y_test.csv").values
 
-    # Find all trained model files
     model_files = list(MODEL_DIR.glob("*.pkl"))
     model_files = [f for f in model_files if f.name != "tfidf_vectorizer.pkl"]
 
@@ -45,7 +62,7 @@ def evaluate_and_tune_all():
     performance_results = []
 
     print("\n" + "="*60)
-    print(" EVALUATING AND TUNING MODELS (THRESHOLD OPTIMIZATION) ")
+    print(" TUNING THRESHOLDS ON VALIDATION & EVALUATING ON TEST SPLIT ")
     print("="*60)
 
     for model_path in model_files:
@@ -54,37 +71,24 @@ def evaluate_and_tune_all():
         
         model = joblib.load(model_path)
         
-        # Get probabilities or decision function values
-        if hasattr(model, "predict_proba"):
-            # MultiOutputClassifier with predict_proba returns a list of arrays (one per label)
-            proba_list = model.predict_proba(X_test)
-            y_probs = np.column_stack([p[:, 1] for p in proba_list])
-        elif hasattr(model, "decision_function"):
-            # For LinearSVC which uses decision_function
-            decision_list = model.decision_function(X_test)
-            if isinstance(decision_list, list):
-                y_probs = np.column_stack(decision_list)
-            else:
-                y_probs = decision_list
-            # Apply sigmoid or min-max to map to pseudo-probabilities, or just use thresholds on decision values
-            # For simplicity with threshold search, let's normalize or use raw decision values with custom range:
-            y_probs = 1 / (1 + np.exp(-y_probs)) # Sigmoid mapping
-        else:
-            y_probs = model.predict(X_test)
 
-        # Default evaluation (Threshold = 0.5)
-        y_pred_default = (y_probs >= 0.5).astype(int)
+        y_val_probs = get_probabilities(model, X_val)
+        best_thresh, _ = find_best_threshold(y_val, y_val_probs)
+
+        y_test_probs = get_probabilities(model, X_test)
+
+
+        y_pred_default = (y_test_probs >= 0.5).astype(int)
         f1_micro_def = f1_score(y_test, y_pred_default, average='micro')
         
-        # Optimized evaluation (Threshold Tuning)
-        best_thresh, f1_micro_opt = find_best_threshold(y_test, y_probs)
-        y_pred_opt = (y_probs >= best_thresh).astype(int)
-        
+        y_pred_opt = (y_test_probs >= best_thresh).astype(int)
+        f1_micro_opt = f1_score(y_test, y_pred_opt, average='micro')
         f1_macro_opt = f1_score(y_test, y_pred_opt, average='macro')
         h_loss_opt = hamming_loss(y_test, y_pred_opt)
 
-        print(f" -> Default F1-Micro (thr=0.5): {f1_micro_def:.4f}")
-        print(f" -> Tuned   F1-Micro (thr={best_thresh:.2f}): {f1_micro_opt:.4f}")
+        print(f" -> Optimal Threshold (from Val): {best_thresh:.2f}")
+        print(f" -> Test F1-Micro (Default thr=0.5): {f1_micro_def:.4f}")
+        print(f" -> Test F1-Micro (Tuned thr={best_thresh:.2f}): {f1_micro_opt:.4f}")
 
         performance_results.append({
             "Model": model_name,
@@ -99,17 +103,16 @@ def evaluate_and_tune_all():
     results_df = results_df.sort_values(by="F1-Micro (Tuned)", ascending=False).reset_index(drop=True)
 
     print("\n" + "="*80)
-    print(" FINAL BENCHMARK SUMMARY (AFTER THRESHOLD TUNING) ")
+    print(" FINAL BENCHMARK SUMMARY (TEST SPLIT AFTER VALIDATION TUNING) ")
     print("="*80)
     print(results_df.to_string(index=False))
     print("="*80)
 
-    # Save summary comparison plot in English
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     
     plt.figure(figsize=(11, 6))
     ax = sns.barplot(x='Model', y='F1-Micro (Tuned)', data=results_df, palette="viridis")
-    plt.title("Model Comparison: Tuned Micro F1-Score", fontsize=14, fontweight='bold')
+    plt.title("Model Comparison: Tuned Micro F1-Score (On Test Split)", fontsize=14, fontweight='bold')
     plt.xlabel("Model Architecture", fontsize=12)
     plt.ylabel("Micro F1-Score (Optimized Threshold)", fontsize=12)
     plt.ylim(0, 1.0)
@@ -124,7 +127,7 @@ def evaluate_and_tune_all():
     plt.close()
     
     best_row = results_df.iloc[0]
-    print(f"\n🏆 Best Model: {best_row['Model']} with Tuned F1-Micro: {best_row['F1-Micro (Tuned)']:.4f} (Threshold: {best_row['Optimal Threshold']})")
+    print(f"\nBest Model: {best_row['Model']} with Tuned F1-Micro: {best_row['F1-Micro (Tuned)']:.4f} (Threshold: {best_row['Optimal Threshold']})")
     print(f"Comparison chart saved to: {plot_path}")
 
 if __name__ == "__main__":

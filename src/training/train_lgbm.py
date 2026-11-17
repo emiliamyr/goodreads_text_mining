@@ -10,20 +10,21 @@ MODEL_DIR = Path("models")
 
 def main():
     X_train = joblib.load(SPLITS_DIR / "X_train_tfidf.pkl")
-    X_test = joblib.load(SPLITS_DIR / "X_test_tfidf.pkl")
+    X_val = joblib.load(SPLITS_DIR / "X_val_tfidf.pkl")
     y_train = pd.read_csv(SPLITS_DIR / "y_train.csv")
-    y_test = pd.read_csv(SPLITS_DIR / "y_test.csv")
+    y_val = pd.read_csv(SPLITS_DIR / "y_val.csv")
 
     print("Trening: LightGBM...")
-    model = MultiOutputClassifier(LGBMClassifier(class_weight='balanced', random_state=42, n_jobs=-1, verbose=-1))
+    model = MultiOutputClassifier(LGBMClassifier(class_weight='balanced', random_state=42, n_jobs=-1, verbose=-1,max_depth=50))
     model.fit(X_train, y_train)
 
-    y_pred = model.predict(X_test)
-    f1_micro = f1_score(y_test, y_pred, average='micro')
-    f1_macro = f1_score(y_test, y_pred, average='macro')
-    h_loss = hamming_loss(y_test, y_pred)
+    # Ewaluacja na zbiorze walidacyjnym
+    y_pred = model.predict(X_val)
+    f1_micro = f1_score(y_val, y_pred, average='micro')
+    f1_macro = f1_score(y_val, y_pred, average='macro')
+    h_loss = hamming_loss(y_val, y_pred)
 
-    print(f"[LightGBM] F1-Micro: {f1_micro:.4f} | F1-Macro: {f1_macro:.4f}")
+    print(f"[LightGBM - Validation] F1-Micro: {f1_micro:.4f} | F1-Macro: {f1_macro:.4f}")
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, MODEL_DIR / "lightgbm.pkl")
