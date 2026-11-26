@@ -6,9 +6,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import f1_score, hamming_loss
 
-SPLITS_DIR = Path("data/ml_ready")
-MODEL_DIR = Path("models")
-FIGURES_DIR = Path("reports/figures/comparison")
+
+SPLITS_DIR = Path("data/ml_ready_embeddings")
+MODEL_DIR = Path("models_embeddings")
+FIGURES_DIR = Path("reports/figures/comparison_embeddings")
 
 sns.set_theme(style="whitegrid")
 plt.rcParams.update({'figure.autolayout': True})
@@ -45,11 +46,11 @@ def get_probabilities(model, X):
 def evaluate_and_tune_all():
     print("Loading validation and test data...")
 
-    X_val = joblib.load(SPLITS_DIR / "X_val_tfidf.pkl")
+    X_val = joblib.load(SPLITS_DIR / "X_val_emb.pkl")
     y_val = pd.read_csv(SPLITS_DIR / "y_val.csv").values
 
 
-    X_test = joblib.load(SPLITS_DIR / "X_test_tfidf.pkl")
+    X_test = joblib.load(SPLITS_DIR / "X_test_emb.pkl")
     y_test = pd.read_csv(SPLITS_DIR / "y_test.csv").values
 
     model_files = list(MODEL_DIR.glob("*.pkl"))

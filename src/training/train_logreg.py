@@ -5,12 +5,12 @@ from sklearn.multioutput import MultiOutputClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, hamming_loss
 
-SPLITS_DIR = Path("data/ml_ready")
-MODEL_DIR = Path("models")
+SPLITS_DIR = Path("data/ml_ready_embeddings")
+MODEL_DIR = Path("models_embeddings")
 
 def main():
-    X_train = joblib.load(SPLITS_DIR / "X_train_tfidf.pkl")
-    X_val = joblib.load(SPLITS_DIR / "X_val_tfidf.pkl")
+    X_train = joblib.load(SPLITS_DIR / "X_train_emb.pkl")
+    X_val = joblib.load(SPLITS_DIR / "X_val_emb.pkl")
     y_train = pd.read_csv(SPLITS_DIR / "y_train.csv")
     y_val = pd.read_csv(SPLITS_DIR / "y_val.csv")
 
