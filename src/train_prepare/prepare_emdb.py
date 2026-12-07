@@ -7,8 +7,9 @@ from sentence_transformers import SentenceTransformer
 
 DATA_PATH = Path("data/processed/ml_ready_books.csv")
 SPLITS_DIR = Path("data/ml_ready_embeddings")
-MODEL_NAME = "all-MiniLM-L6-v2"
-
+MODEL_NAME = "BAAI/bge-base-en-v1.5"
+MAX_SEQ_LENGTH = 512
+BATCH_SIZE = 64
 GENRE_COLUMNS = [
     "contemporary_literary",
     "fantasy",
@@ -26,10 +27,12 @@ def prepare_and_save_embeddings():
 
   print("Loading data...")
   df = pd.read_csv(DATA_PATH)
-  df["description"] = df["description"].fillna("")
-  df = df.drop_duplicates(subset=["description"]).reset_index(drop=True)
 
-  X = df["description"].astype(str).tolist()
+  # Zabezpieczenie przed ewentualnymi NaN na wypadek zmian w pliku źródłowym
+  df["description"] = df["description"].fillna("").astype(str)
+  df[GENRE_COLUMNS] = df[GENRE_COLUMNS].fillna(0).astype(int)
+
+  X = df["description"].tolist()
   y = df[GENRE_COLUMNS].values
 
   print(
@@ -40,43 +43,45 @@ def prepare_and_save_embeddings():
   msss1 = MultilabelStratifiedShuffleSplit(
       n_splits=1, test_size=0.30, random_state=42
   )
-  for train_idx, temp_idx in msss1.split(X, y):
-    X_train = [X[i] for i in train_idx]
-    X_temp = [X[i] for i in temp_idx]
-    y_train, y_temp = y[train_idx], y[temp_idx]
+  train_idx, temp_idx = next(msss1.split(X, y))
 
+  X_train = [X[i] for i in train_idx]
+  X_temp = [X[i] for i in temp_idx]
+  y_train, y_temp = y[train_idx], y[temp_idx]
 
   msss2 = MultilabelStratifiedShuffleSplit(
       n_splits=1, test_size=0.50, random_state=42
   )
-  for val_idx, test_idx in msss2.split(X_temp, y_temp):
-    X_val = [X_temp[i] for i in val_idx]
-    X_test = [X_temp[i] for i in test_idx]
-    y_val, y_test = y_temp[val_idx], y_temp[test_idx]
+  val_idx, test_idx = next(msss2.split(X_temp, y_temp))
+
+  X_val = [X_temp[i] for i in val_idx]
+  X_test = [X_temp[i] for i in test_idx]
+  y_val, y_test = y_temp[val_idx], y_temp[test_idx]
 
   print(
       f" -> Liczność zbiorów: Train={len(X_train)},"
       f" Validation={len(X_val)}, Test={len(X_test)}"
   )
 
-  print(f"Encoding descriptions with {MODEL_NAME}...")
+  print(f"Encoding descriptions with {MODEL_NAME} (max_seq_length={MAX_SEQ_LENGTH})...")
   emb_model = SentenceTransformer(MODEL_NAME)
+  emb_model.max_seq_length = MAX_SEQ_LENGTH
 
   X_train_emb = emb_model.encode(
       X_train,
-      batch_size=64,
+      batch_size=BATCH_SIZE,
       show_progress_bar=True,
       normalize_embeddings=True,
   )
   X_val_emb = emb_model.encode(
       X_val,
-      batch_size=64,
+      batch_size=BATCH_SIZE,
       show_progress_bar=True,
       normalize_embeddings=True,
   )
   X_test_emb = emb_model.encode(
       X_test,
-      batch_size=64,
+      batch_size=BATCH_SIZE,
       show_progress_bar=True,
       normalize_embeddings=True,
   )
