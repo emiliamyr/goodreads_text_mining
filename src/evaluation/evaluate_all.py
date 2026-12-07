@@ -1,135 +1,138 @@
+"""Benchmark every trained model on the TEST split.
+
+Run from anywhere:  python src/evaluation/evaluate_all.py [--features tfidf|embeddings|all]
+
+Protocol
+  1. The decision threshold is tuned on the VALIDATION split only.
+  2. The "best" model is chosen by its VALIDATION score.
+  3. The TEST split is used once, for reporting, and never for choosing anything.
+"""
+
 import joblib
-import pandas as pd
-import numpy as np
-from pathlib import Path
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
-from sklearn.metrics import f1_score, hamming_loss
 
-
-SPLITS_DIR = Path("data/ml_ready_embeddings")
-MODEL_DIR = Path("models_embeddings")
-FIGURES_DIR = Path("reports/figures/comparison_embeddings")
+from goodreads_text_mining.ml.common import (
+    BASE_DIR,
+    FEATURE_SETS,
+    MODEL_NAMES,
+    compute_metrics,
+    feature_arg_parser,
+    get_scores,
+    load_split,
+    resolve_feature_sets,
+    tune_threshold,
+)
 
 sns.set_theme(style="whitegrid")
-plt.rcParams.update({'figure.autolayout': True})
-
-def find_best_threshold(y_true, y_probs):
-    best_threshold = 0.5
-    best_f1 = 0.0
-    
-    # Test thresholds from 0.1 to 0.8
-    thresholds = np.arange(0.1, 0.9, 0.05)
-    for thresh in thresholds:
-        y_pred = (y_probs >= thresh).astype(int)
-        score = f1_score(y_true, y_pred, average='micro')
-        if score > best_f1:
-            best_f1 = score
-            best_threshold = thresh
-            
-    return best_threshold, best_f1
-
-def get_probabilities(model, X):
-    if hasattr(model, "predict_proba"):
-        proba_list = model.predict_proba(X)
-        return np.column_stack([p[:, 1] for p in proba_list])
-    elif hasattr(model, "decision_function"):
-        decision_list = model.decision_function(X)
-        if isinstance(decision_list, list):
-            y_probs = np.column_stack(decision_list)
-        else:
-            y_probs = decision_list
-        return 1 / (1 + np.exp(-y_probs)) # Sigmoid mapping
-    else:
-        return model.predict(X)
-
-def evaluate_and_tune_all():
-    print("Loading validation and test data...")
-
-    X_val = joblib.load(SPLITS_DIR / "X_val_emb.pkl")
-    y_val = pd.read_csv(SPLITS_DIR / "y_val.csv").values
+plt.rcParams.update({"figure.autolayout": True})
+COMPARISON_DIR = BASE_DIR / "reports"
 
 
-    X_test = joblib.load(SPLITS_DIR / "X_test_emb.pkl")
-    y_test = pd.read_csv(SPLITS_DIR / "y_test.csv").values
+def evaluate_feature_set(fs) -> pd.DataFrame:
+    X_val, y_val = load_split(fs, "val")
+    X_test, y_test = load_split(fs, "test")
 
-    model_files = list(MODEL_DIR.glob("*.pkl"))
-    model_files = [f for f in model_files if f.name != "tfidf_vectorizer.pkl"]
+    rows = []
+    for slug, name in MODEL_NAMES.items():
+        path = fs.models_dir / f"{slug}.pkl"
+        if not path.exists():
+            print(f"[{fs.name}] {name}: no trained model at {path}, skipping")
+            continue
 
-    if not model_files:
-        print("No trained models found! Please run the training scripts first.")
-        return
+        model = joblib.load(path)
+        threshold, val_f1 = tune_threshold(y_val, get_scores(model, X_val))
+        test_scores = get_scores(model, X_test)
+        default = compute_metrics(y_test, (test_scores >= 0.5).astype(int))
+        tuned = compute_metrics(y_test, (test_scores >= threshold).astype(int))
 
-    performance_results = []
+        print(
+            f"[{fs.name}] {name}: thr={threshold:.2f} | Val F1-Micro={val_f1:.4f} | "
+            f"Test F1-Micro default={default['F1-Micro']:.4f} tuned={tuned['F1-Micro']:.4f}"
+        )
+        rows.append(
+            {
+                "Features": fs.name,
+                "Model": name,
+                "Optimal Threshold": threshold,
+                "Val F1-Micro (Tuned)": val_f1,
+                "Test F1-Micro (Default)": default["F1-Micro"],
+                "Test F1-Micro (Tuned)": tuned["F1-Micro"],
+                "Test F1-Macro (Tuned)": tuned["F1-Macro"],
+                "Test Hamming Loss": tuned["Hamming Loss"],
+            }
+        )
 
-    print("\n" + "="*60)
-    print(" TUNING THRESHOLDS ON VALIDATION & EVALUATING ON TEST SPLIT ")
-    print("="*60)
-
-    for model_path in model_files:
-        model_name = model_path.stem.replace("_", " ").title()
-        print(f"\nEvaluating model: {model_name}...")
-        
-        model = joblib.load(model_path)
-        
-
-        y_val_probs = get_probabilities(model, X_val)
-        best_thresh, _ = find_best_threshold(y_val, y_val_probs)
-
-        y_test_probs = get_probabilities(model, X_test)
+    return pd.DataFrame(rows)
 
 
-        y_pred_default = (y_test_probs >= 0.5).astype(int)
-        f1_micro_def = f1_score(y_test, y_pred_default, average='micro')
-        
-        y_pred_opt = (y_test_probs >= best_thresh).astype(int)
-        f1_micro_opt = f1_score(y_test, y_pred_opt, average='micro')
-        f1_macro_opt = f1_score(y_test, y_pred_opt, average='macro')
-        h_loss_opt = hamming_loss(y_test, y_pred_opt)
+def plot_feature_set(fs, results: pd.DataFrame) -> None:
+    fig_dir = fs.reports_dir / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
 
-        print(f" -> Optimal Threshold (from Val): {best_thresh:.2f}")
-        print(f" -> Test F1-Micro (Default thr=0.5): {f1_micro_def:.4f}")
-        print(f" -> Test F1-Micro (Tuned thr={best_thresh:.2f}): {f1_micro_opt:.4f}")
-
-        performance_results.append({
-            "Model": model_name,
-            "F1-Micro (Default)": f1_micro_def,
-            "Optimal Threshold": best_thresh,
-            "F1-Micro (Tuned)": f1_micro_opt,
-            "F1-Macro (Tuned)": f1_macro_opt,
-            "Hamming Loss": h_loss_opt
-        })
-
-    results_df = pd.DataFrame(performance_results)
-    results_df = results_df.sort_values(by="F1-Micro (Tuned)", ascending=False).reset_index(drop=True)
-
-    print("\n" + "="*80)
-    print(" FINAL BENCHMARK SUMMARY (TEST SPLIT AFTER VALIDATION TUNING) ")
-    print("="*80)
-    print(results_df.to_string(index=False))
-    print("="*80)
-
-    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    
     plt.figure(figsize=(11, 6))
-    ax = sns.barplot(x='Model', y='F1-Micro (Tuned)', data=results_df, palette="viridis")
-    plt.title("Model Comparison: Tuned Micro F1-Score (On Test Split)", fontsize=14, fontweight='bold')
-    plt.xlabel("Model Architecture", fontsize=12)
-    plt.ylabel("Micro F1-Score (Optimized Threshold)", fontsize=12)
-    plt.ylim(0, 1.0)
-    
-    for p in ax.patches:
-        ax.annotate(f"{p.get_height():.4f}", 
-                    (p.get_x() + p.get_width() / 2., p.get_height() - 0.05),
-                    ha='center', va='center', fontsize=11, color='white', fontweight='bold')
-
-    plot_path = FIGURES_DIR / "models_f1_comparison_tuned.png"
-    plt.savefig(plot_path, dpi=300)
+    ax = sns.barplot(
+        data=results, x="Model", y="Test F1-Micro (Tuned)", hue="Model", palette="viridis", legend=False
+    )
+    ax.set_title(f"Test Micro-F1 ({fs.name}, threshold tuned on validation)", fontweight="bold")
+    ax.set_ylim(0, 1.0)
+    for bar in ax.patches:
+        ax.annotate(
+            f"{bar.get_height():.4f}",
+            (bar.get_x() + bar.get_width() / 2.0, bar.get_height() - 0.05),
+            ha="center", va="center", color="white", fontweight="bold",
+        )
+    plt.savefig(fig_dir / "models_f1_comparison_tuned.png", dpi=300)
     plt.close()
-    
-    best_row = results_df.iloc[0]
-    print(f"\nBest Model: {best_row['Model']} with Tuned F1-Micro: {best_row['F1-Micro (Tuned)']:.4f} (Threshold: {best_row['Optimal Threshold']})")
-    print(f"Comparison chart saved to: {plot_path}")
+
+
+def plot_feature_comparison(results: pd.DataFrame) -> None:
+    COMPARISON_DIR.mkdir(parents=True, exist_ok=True)
+    plt.figure(figsize=(11, 6))
+    ax = sns.barplot(data=results, x="Model", y="Test F1-Micro (Tuned)", hue="Features")
+    ax.set_title("TF-IDF vs embeddings: test Micro-F1 (threshold tuned on validation)", fontweight="bold")
+    ax.set_ylim(0, 1.0)
+    plt.savefig(COMPARISON_DIR / "feature_comparison.png", dpi=300)
+    plt.close()
+
+
+def main() -> None:
+    args = feature_arg_parser("Benchmark trained models on the test split").parse_args()
+    all_results = []
+
+    for fs in resolve_feature_sets(args.features):
+        results = evaluate_feature_set(fs)
+        if results.empty:
+            print(f"No trained models found for '{fs.name}'. Run the training scripts first.")
+            continue
+
+        # model selection uses VALIDATION only; test numbers are just reported
+        results = results.sort_values("Val F1-Micro (Tuned)", ascending=False).reset_index(drop=True)
+        fs.reports_dir.mkdir(parents=True, exist_ok=True)
+        results.to_csv(fs.reports_dir / "benchmark.csv", index=False)
+        plot_feature_set(fs, results)
+
+        print("\n" + "=" * 90)
+        print(f" BENCHMARK: {fs.name} (sorted by validation score)")
+        print("=" * 90)
+        print(results.to_string(index=False))
+        best = results.iloc[0]
+        print(
+            f"\nSelected on validation: {best['Model']} "
+            f"(test F1-Micro {best['Test F1-Micro (Tuned)']:.4f}, threshold {best['Optimal Threshold']:.2f})\n"
+        )
+        all_results.append(results)
+
+    if len(all_results) > 1:
+        combined = pd.concat(all_results, ignore_index=True)
+        combined.to_csv(COMPARISON_DIR / "benchmark_all.csv", index=False)
+        plot_feature_comparison(combined)
+        print(f"Combined table and chart saved to {COMPARISON_DIR}/")
+
 
 if __name__ == "__main__":
-    evaluate_and_tune_all()
+    main()
