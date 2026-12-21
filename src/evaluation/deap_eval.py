@@ -9,7 +9,7 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 # Wybierz tryb: "embeddings" lub "tfidf"
 FEATURE_MODE = "tfidf"
-DEFAULT_THRESHOLD = 0.5  
+DEFAULT_THRESHOLD = 0.5
 
 if FEATURE_MODE == "embeddings":
   SPLITS_DIR = Path("data/ml_ready_embeddings")
@@ -264,6 +264,12 @@ def export_reports_and_plots():
     cm_path = CM_FIGURES_DIR / f"confusion_matrix_{model_slug}.png"
     plt.savefig(cm_path, dpi=300, bbox_inches="tight")
     plt.close()
+
+    # Diagnostyka y_pred przed macierzą współwystąpień
+    print(
+        f"   [DEBUG {model_name}] y_pred shape={y_pred.shape}, "
+        f"mean={y_pred.mean():.4f}, col_sums={y_pred.sum(axis=0).tolist()}"
+    )
 
     # 2. Multi-Label Co-occurrence Matrix (8x8)
     cm_multilabel = y_test.T @ y_pred
