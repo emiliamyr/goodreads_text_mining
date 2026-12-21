@@ -234,38 +234,14 @@ python src/evaluation/deap_eval.py
 
 ## Benchmark Results
 
-The following values are taken from the benchmark CSV files currently stored in the repository.
+Benchmark files and detailed reports are located in the following directories:
 
-### TF-IDF Test Results
-
-| Model | Tuned F1-Micro | Tuned F1-Macro | Tuned Hamming Loss | Optimal Threshold |
-|---|---:|---:|---:|---:|
-| Linear SVC | 0.7457 | 0.7173 | 0.1149 | 0.50 |
-| Logistic Regression | 0.7426 | 0.7139 | 0.1208 | 0.45 |
-| LightGBM | 0.7113 | 0.6669 | 0.1314 | 0.45 |
-| Random Forest | 0.6908 | 0.6610 | 0.1453 | 0.50 |
-
-Source: `reports/figures/comparison_tfidf/benchmark_test_tfidf.csv`
-
-### Embedding Test Results
-
-| Model | Tuned F1-Micro | Tuned F1-Macro | Tuned Hamming Loss | Optimal Threshold |
-|---|---:|---:|---:|---:|
-| LightGBM | 0.7648 | 0.7264 | 0.1052 | 0.45 |
-| Logistic Regression | 0.7582 | 0.7186 | 0.1034 | 0.45 |
-| Linear SVC | 0.7504 | 0.7066 | 0.1034 | 0.50 |
-| Random Forest | 0.7344 | 0.6864 | 0.1208 | 0.45 |
-
-Source: `reports/figures/comparison_embeddings/benchmark_test_embeddings.csv`
-
-Additional result files:
-
-- `reports/figures/comparison_tfidf/`
-- `reports/figures/comparison_embeddings/`
-- `reports/tfidf/per_genre_detailed_performance.csv`
-- `reports/embeddings/per_genre_detailed_performance.csv`
-- `reports/tfidf/figures/confusion_matrix/`
-- `reports/embeddings/figures/confusion_matrix/`
+- `reports/figures/comparison_tfidf/` — TF-IDF benchmark summaries, per-model per-genre results, and comparison charts.
+- `reports/figures/comparison_embeddings/` — embedding benchmark summaries, per-model per-genre results, and comparison charts.
+- `reports/tfidf/per_genre_detailed_performance.csv` — detailed TF-IDF performance per genre.
+- `reports/embeddings/per_genre_detailed_performance.csv` — detailed embedding performance per genre.
+- `reports/tfidf/figures/confusion_matrix/` — TF-IDF confusion matrix plots.
+- `reports/embeddings/figures/confusion_matrix/` — embedding confusion matrix plots.
 
 ## Configuration
 
